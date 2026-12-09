@@ -7,7 +7,7 @@ import javax.swing.UIManager;
 public class Main {
     public static void main(String[] args) {
         try {
-            UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+            UIManager.getSystemLookAndFeelClassName();
         } catch (Exception ignored) {
             // fall back to default look and feel
         }

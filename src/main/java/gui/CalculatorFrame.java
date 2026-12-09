@@ -6,6 +6,7 @@ import model.Shape;
 import model.ShapeFactory;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
@@ -25,6 +26,7 @@ public class CalculatorFrame extends JFrame {
 
     private static final Color ACCENT = new Color(37, 99, 235);
     private static final Color BG = new Color(248, 250, 252);
+    private static final Color PLACEHOLDER_COLOR = new Color(148, 163, 184);
     private static final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 20);
     private static final Font LABEL_FONT = new Font("SansSerif", Font.PLAIN, 14);
     private static final Font BOLD_FONT = new Font("SansSerif", Font.BOLD, 14);
@@ -105,15 +107,11 @@ public class CalculatorFrame extends JFrame {
         inputPanel.setOpaque(false);
 
         JButton calc = new JButton("Calculate");
-        calc.setBackground(ACCENT);
-        calc.setForeground(Color.WHITE);
-        calc.setOpaque(true);
-        calc.setBorderPainted(false);
-        calc.setFont(BOLD_FONT);
+        styleButton(calc, true);
         calc.addActionListener(e -> calculate());
 
         JButton reset = new JButton("Reset");
-        reset.setFont(BOLD_FONT);
+        styleButton(reset, false);
         reset.addActionListener(e -> reset());
 
         getRootPane().setDefaultButton(calc);
@@ -174,13 +172,33 @@ public class CalculatorFrame extends JFrame {
         table.setFont(LABEL_FONT);
         table.setRowHeight(24);
         table.getTableHeader().setFont(BOLD_FONT);
+
+        table.getColumnModel().getColumn(0).setPreferredWidth(90);
+        table.getColumnModel().getColumn(0).setMaxWidth(120);
+
+        DefaultTableCellRenderer rightRenderer = new DefaultTableCellRenderer() {
+            @Override
+            public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSelected,
+                                                        boolean hasFocus, int row, int col) {
+                super.getTableCellRendererComponent(tbl, val, isSelected, hasFocus, row, col);
+                setHorizontalAlignment(SwingConstants.RIGHT);
+                setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 10));
+                return this;
+            }
+        };
+        table.getColumnModel().getColumn(2).setCellRenderer(rightRenderer);
+        table.getColumnModel().getColumn(3).setCellRenderer(rightRenderer);
+
         JScrollPane sp = new JScrollPane(table);
         sp.setPreferredSize(new Dimension(700, 150));
+
         JButton clear = new JButton("Clear History");
+        styleButton(clear, false);
         clear.addActionListener(e -> {
             historyModel.setRowCount(0);
             history.clear();
         });
+
         JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         south.setOpaque(false);
         south.add(clear);
@@ -206,9 +224,9 @@ public class CalculatorFrame extends JFrame {
     }
 
     private static JLabel valueLabel() {
-        JLabel l = new JLabel("-");
+        JLabel l = new JLabel("—");
         l.setFont(new Font("SansSerif", Font.BOLD, 28));
-        l.setForeground(ACCENT);
+        l.setForeground(PLACEHOLDER_COLOR);
         return l;
     }
 
@@ -217,6 +235,24 @@ public class CalculatorFrame extends JFrame {
         l.setFont(new Font("SansSerif", Font.ITALIC, 13));
         l.setForeground(Color.GRAY);
         return l;
+    }
+
+    private void styleButton(JButton btn, boolean primary) {
+        btn.setFont(BOLD_FONT);
+        btn.setFocusPainted(false);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(primary ? ACCENT : new Color(203, 213, 225)),
+                BorderFactory.createEmptyBorder(8, 16, 8, 16)
+        ));
+        if (primary) {
+            btn.setBackground(ACCENT);
+            btn.setForeground(Color.WHITE);
+            btn.setOpaque(true);
+        } else {
+            btn.setBackground(Color.WHITE);
+            btn.setForeground(new Color(30, 41, 59));
+            btn.setOpaque(true);
+        }
     }
 
     // ---------------------------------------------------------------- behaviour
@@ -281,6 +317,8 @@ public class CalculatorFrame extends JFrame {
 
             areaValue.setText(shape.formatValue(shape.area()));
             perimeterValue.setText(shape.formatValue(shape.perimeter()));
+            areaValue.setForeground(ACCENT);
+            perimeterValue.setForeground(ACCENT);
             areaFormula.setText(shape.areaFormula());
             perimeterFormula.setText(shape.perimeterFormula());
 
@@ -304,8 +342,10 @@ public class CalculatorFrame extends JFrame {
     }
 
     private void clearResult() {
-        areaValue.setText("-");
-        perimeterValue.setText("-");
+        areaValue.setText("—");
+        perimeterValue.setText("—");
+        areaValue.setForeground(PLACEHOLDER_COLOR);
+        perimeterValue.setForeground(PLACEHOLDER_COLOR);
         areaFormula.setText(" ");
         perimeterFormula.setText(" ");
     }
