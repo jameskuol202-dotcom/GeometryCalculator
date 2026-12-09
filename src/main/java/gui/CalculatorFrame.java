@@ -4,6 +4,7 @@ import model.CalculationRecord;
 import model.Describable;
 import model.Shape;
 import model.ShapeFactory;
+import model.HistoryRepository;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -11,6 +12,7 @@ import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.sql.SQLException;
 
 /**
  * Main window of the Geometry Calculator.
@@ -63,6 +65,7 @@ public class CalculatorFrame extends JFrame {
 
         shapeCombo.addActionListener(e -> rebuildInputs());
         rebuildInputs();
+        loadHistoryFromDatabase();
 
         setMinimumSize(new Dimension(820, 640));
         pack();
@@ -197,6 +200,11 @@ public class CalculatorFrame extends JFrame {
         clear.addActionListener(e -> {
             historyModel.setRowCount(0);
             history.clear();
+            try {
+                HistoryRepository.clearAll();
+            } catch (SQLException sqlEx) {
+                setStatus("Cleared UI, but DB clear failed: " + sqlEx.getMessage(), new Color(180, 83, 9));
+            }
         });
 
         JPanel south = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -327,7 +335,13 @@ public class CalculatorFrame extends JFrame {
             historyModel.insertRow(0, new Object[]{
                     record.getTime(), shape.getName(),
                     shape.formatValue(shape.area()), shape.formatValue(shape.perimeter())});
-            setStatus("Calculated " + shape.getName() + " at " + record.getTime(), new Color(22, 128, 61));
+
+            try {
+                HistoryRepository.save(record);
+                setStatus("Calculated " + shape.getName() + " at " + record.getTime(), new Color(22, 128, 61));
+            } catch (SQLException sqlEx) {
+                setStatus("Calculated, but DB save failed: " + sqlEx.getMessage(), new Color(180, 83, 9));
+            }
         } catch (IllegalArgumentException ex) {
             clearResult();
             setStatus("Error: " + ex.getMessage(), new Color(185, 28, 28));
@@ -348,6 +362,17 @@ public class CalculatorFrame extends JFrame {
         perimeterValue.setForeground(PLACEHOLDER_COLOR);
         areaFormula.setText(" ");
         perimeterFormula.setText(" ");
+    }
+
+    private void loadHistoryFromDatabase() {
+        try {
+            historyModel.setRowCount(0);
+            for (String[] row : HistoryRepository.findAll()) {
+                historyModel.addRow(row);
+            }
+        } catch (SQLException sqlEx) {
+            setStatus("DB not connected: " + sqlEx.getMessage(), new Color(180, 83, 9));
+        }
     }
 
     private void setStatus(String msg, Color c) {
